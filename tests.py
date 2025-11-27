@@ -1,6 +1,7 @@
 from functions.get_files_info import get_files_info
 from functions.get_file_content import get_file_content
 from functions.write_file import write_file
+from functions.run_python_file import run_python_file
 
 
 
@@ -45,6 +46,25 @@ def test_write_file_content():
 
 
 
+def test_run_file():
+    main_py_result = run_python_file('calculator', 'main.py')
+    print(f"Result for main.py: \n{main_py_result}\n")
+
+    main_py_args = run_python_file('calculator', 'main.py', ['3 + 5'])
+    print(f"Result for main.py args: \n{main_py_args}\n")
+
+    tests_py = run_python_file('calculator', 'tests.py')
+    print(f"Result for tests.py: \n{tests_py}\n")
+
+    main_py_outside = run_python_file('calculator', '../main.py')
+    print(f"Result for ../main.py: \n{main_py_outside}\n")
+
+    nonexistent_py = run_python_file('calculator', 'nonexistent.py')
+    print(f"Result for nonexistent.py: \n{nonexistent_py}\n")
+
+    lorem_txt = run_python_file('calculator', 'lorem.txt')
+    print(f"Result for lorem.txt: \n{lorem_txt}\n")
+
 
 if __name__ == '__main__':
-    test_write_file_content()
+    test_run_file()
