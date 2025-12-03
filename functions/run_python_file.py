@@ -21,17 +21,24 @@ def run_python_file(working_directory, file_path, args=[]):
                     [sys.executable, target_path] + args,
                     timeout=30, 
                     text=True,
-                    check=True,
+                    check=False,
                     capture_output=True) 
-    except subprocess.CalledProcessError as e:
-        return f'Error running script: {e}'
+    except subprocess.TimeoutExpired as e:
+        return f'Error: Script execution timed out after 30 seconds'
     except Exception as e:
         return f'Error: {e}'
-    if not result.stdout:
+    
+    output_parts = []
+    if result.stdout:
+        output_parts.append(f"STDOUT:\n{result.stdout}")
+    if result.stderr:
+        output_parts.append(f"STDERR:\n{result.stderr}")
+    
+    if not output_parts:
         return "No output produced"
-
-    if result.returncode == 0:
-        data = f"STDOUT:\n{result.stdout}"
-    else:
-        data = f"STDERR:7\n{result.stderr}\nProcess exited with code {result.returncode}"
+    
+    data = "\n".join(output_parts)
+    if result.returncode != 0:
+        data += f"\n\nProcess exited with code {result.returncode}"
+    
     return data
