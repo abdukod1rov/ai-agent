@@ -93,38 +93,61 @@ def main():
     ]
 
     print(user_prompt)
-
-    content = client.models.generate_content(
-        model=model_name, 
-        contents=messages,
-        config=types.GenerateContentConfig(
-            tools=[available_functions],
-            system_instruction=system_prompt),
     
-        )
+    is_model_finished = False
+    max_loops = 20
+
+    while not is_model_finished and max_loops > 0:
+        try:
+            response = client.models.generate_content(
+                model=model_name, 
+                contents=messages,
+                config=types.GenerateContentConfig(
+                    tools=[available_functions],
+                    system_instruction=system_prompt),
+
+                )
     
-    functions = content.function_calls
-
-    function_responses = []
-
-    if functions:
-        for function_call_part in functions:
-            function_call_result = call_function(function_call_part)
-            if function_call_result.parts[0].function_response.response:
-                function_responses.append(function_call_result)
-            else:
-                raise Exception('No response from called function')
-            if is_verbose:
-                print(f"-> {function_call_result.parts[0].function_response.response}")
+            response_variants = response.candidates
+            if response_variants:
+                for candidate in response_variants:
+                    messages.append(candidate.content)
             
 
-    else:
-        print(content.text)
+            functions = response.function_calls
+
+            function_responses = []
+
+            if functions:
+                for function_call_part in functions:
+                    function_call_result = call_function(function_call_part)
+                    if function_call_result.parts[0].function_response.response:
+                        function_responses.append(function_call_result.parts[0])
+                    else:
+                        raise Exception('No response from called function')
+                    if is_verbose:
+                        print(f"-> {function_call_result.parts[0].function_response.response}")
+                    
+
+            else:
+                if response.text:
+                    print(response.text)
+                    is_model_finished = True
+
+            
+            messages.append(types.Content(
+                role='user',
+                parts=function_responses
+            ))
+            max_loops -= 1
+        except Exception as e:
+            print(f'Error: {e}')
+
     
     if len(user_command) > 2 and is_verbose:
         print(f"User prompt: {user_prompt}")
-        print(f"Prompt tokens: {content.usage_metadata.prompt_token_count}")
-        print(f"Response tokens: {content.usage_metadata.candidates_token_count}")
+        print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
+        print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
 
 
 if __name__ == '__main__':
